@@ -1,48 +1,48 @@
-# DexScreener API 集成使用说明
+# DexScreener API Integration Guide
 
-## 概述
+## Overview
 
-本项目已集成 DexScreener API，可以动态获取交易对信息并自动生成 MintConfig 配置，无需手动维护配置文件中的代币池列表。
+This project integrates with the DexScreener API to dynamically fetch trading pair information and automatically generate MintConfig configurations, eliminating the need to manually maintain token pool lists in configuration files.
 
-## 功能特性
+## Features
 
-### 1. 动态配置生成
-- 从 `all_pairs.json` 文件读取交易对列表
-- 通过 DexScreener API 查询交易对的价格变化和交易量
-- 根据设定的筛选条件过滤交易对
-- 自动获取符合条件代币的所有流动性池
-- 生成完整的 MintConfig 配置
+### 1. Dynamic Configuration Generation
+- Read trading pair lists from `all_pairs.json` file
+- Query trading pair price changes and volume through DexScreener API
+- Filter trading pairs based on specified criteria
+- Automatically fetch all liquidity pools for qualifying tokens
+- Generate complete MintConfig configurations
 
-### 2. 支持的 DEX 平台
-- **Raydium**: V4 AMM、Constant Product、CLMM
-- **Meteora**: DLMM、Dynamic AMM、DAMM V2
+### 2. Supported DEX Platforms
+- **Raydium**: V4 AMM, Constant Product, CLMM
+- **Meteora**: DLMM, Dynamic AMM, DAMM V2
 - **Pump.fun**: Pump pools
 - **Orca**: Whirlpool
 - **SolFi**: SolFi pools
 - **Vertigo**: Vertigo pools
 
-### 3. 智能池分类
-根据 DexScreener 返回的 `dexId` 和 `labels` 自动分类：
+### 3. Smart Pool Classification
+Automatically classify based on `dexId` and `labels` returned by DexScreener:
 - `raydium` + `CLMM` → `raydium_clmm_pool_list`
 - `raydium` + `CP` → `raydium_cp_pool_list`
-- `raydium` (默认) → `raydium_pool_list`
+- `raydium` (default) → `raydium_pool_list`
 - `meteora` + `DLMM` → `meteora_dlmm_pool_list`
 - `meteora` + `DYN2` → `meteora_damm_v2_pool_list`
-- `meteora` (默认) → `meteora_damm_pool_list`
-- 其他平台按 `dexId` 分类
+- `meteora` (default) → `meteora_damm_pool_list`
+- Other platforms classified by `dexId`
 
-## 使用方法
+## Usage
 
-### 1. 准备配置文件
+### 1. Prepare Configuration File
 
-创建基础配置文件（不需要包含 `mint_config_list`）：
+Create a base configuration file (no need to include `mint_config_list`):
 
 ```toml
 [bot]
 compute_unit_limit = 1400000
 
 [routing]
-mint_config_list = []  # 将被动态生成
+mint_config_list = []  # Will be dynamically generated
 
 [rpc]
 url = "https://api.mainnet-beta.solana.com"
@@ -51,9 +51,9 @@ url = "https://api.mainnet-beta.solana.com"
 private_key = "$WALLET_PRIVATE_KEY"
 ```
 
-### 2. 准备交易对文件
+### 2. Prepare Trading Pairs File
 
-创建 `all_pairs.json` 文件，包含要监控的交易对：
+Create an `all_pairs.json` file containing trading pairs to monitor:
 
 ```json
 [
@@ -65,20 +65,20 @@ private_key = "$WALLET_PRIVATE_KEY"
 ]
 ```
 
-### 3. 运行程序
+### 3. Run the Program
 
-#### 基本用法
+#### Basic Usage
 ```bash
-# 使用默认参数
+# Use default parameters
 cargo run -- --config config.toml
 
-# 指定交易对文件
+# Specify trading pairs file
 cargo run -- --config config.toml --pairs my_pairs.json
 ```
 
-#### 高级用法
+#### Advanced Usage
 ```bash
-# 自定义筛选条件
+# Custom filtering criteria
 cargo run -- \
   --config config.toml \
   --pairs all_pairs.json \
@@ -86,18 +86,18 @@ cargo run -- \
   --min-volume 500000.0
 ```
 
-### 4. 命令行参数
+### 4. Command Line Arguments
 
-| 参数 | 短参数 | 默认值 | 说明 |
-|------|--------|--------|------|
-| `--config` | `-c` | `config.toml` | 配置文件路径 |
-| `--pairs` | `-p` | `all_pairs.json` | 交易对文件路径 |
-| `--min-price-change` | - | `100.0` | 最小价格变化百分比 |
-| `--min-volume` | - | `1000000.0` | 最小24小时交易量（美元） |
+| Parameter | Short | Default | Description |
+|-----------|-------|---------|-------------|
+| `--config` | `-c` | `config.toml` | Configuration file path |
+| `--pairs` | `-p` | `all_pairs.json` | Trading pairs file path |
+| `--min-price-change` | - | `100.0` | Minimum price change percentage |
+| `--min-volume` | - | `1000000.0` | Minimum 24h volume (USD) |
 
-### 5. 环境变量设置
+### 5. Environment Variables
 
-如果需要使用代理访问 DexScreener API：
+If you need to use a proxy to access DexScreener API:
 
 ```bash
 export https_proxy=http://127.0.0.1:7890
@@ -105,50 +105,50 @@ export http_proxy=http://127.0.0.1:7890
 export all_proxy=socks5://127.0.0.1:7890
 ```
 
-设置钱包私钥：
+Set wallet private key:
 
 ```bash
 export WALLET_PRIVATE_KEY="your_base58_encoded_private_key"
 ```
 
-## API 调用流程
+## API Call Flow
 
-1. **读取交易对列表**: 从 `all_pairs.json` 读取要监控的交易对
-2. **搜索交易对**: 调用 `/latest/dex/search` API 搜索每个交易对
-3. **筛选交易对**: 根据价格变化和交易量条件筛选
-4. **获取代币池**: 对符合条件的代币调用 `/token-pairs/v1/{chainId}/{tokenAddress}` 获取所有池
-5. **生成配置**: 将池信息按 DEX 类型分类生成 MintConfig
+1. **Read Trading Pairs List**: Read trading pairs to monitor from `all_pairs.json`
+2. **Search Trading Pairs**: Call `/latest/dex/search` API to search for each trading pair
+3. **Filter Trading Pairs**: Filter based on price change and volume criteria
+4. **Fetch Token Pools**: For qualifying tokens, call `/token-pairs/v1/{chainId}/{tokenAddress}` to get all pools
+5. **Generate Configuration**: Classify pool information by DEX type to generate MintConfig
 
-## 筛选条件说明
+## Filtering Criteria
 
-### 价格变化筛选
-- 基于24小时价格变化百分比
-- 默认值：100%（即价格上涨100%以上）
-- 可通过 `--min-price-change` 参数调整
+### Price Change Filtering
+- Based on 24-hour price change percentage
+- Default value: 100% (i.e., price increase of 100% or more)
+- Adjustable via `--min-price-change` parameter
 
-### 交易量筛选
-- 基于24小时交易量（美元）
-- 默认值：1,000,000美元
-- 可通过 `--min-volume` 参数调整
+### Volume Filtering
+- Based on 24-hour trading volume (USD)
+- Default value: $1,000,000
+- Adjustable via `--min-volume` parameter
 
-## 测试功能
+## Testing Features
 
-可以使用独立的测试程序验证 DexScreener API 功能：
+You can use the standalone test program to verify DexScreener API functionality:
 
 ```bash
-# 运行测试程序
+# Run test program
 RUST_LOG=info cargo run --bin test_dexscreener
 ```
 
-## 注意事项
+## Important Notes
 
-1. **网络连接**: 确保能够访问 DexScreener API（可能需要代理）
-2. **API 限制**: DexScreener API 可能有速率限制，程序会自动处理
-3. **数据实时性**: 配置在程序启动时生成，运行期间不会自动更新
-4. **错误处理**: 如果某个交易对查询失败，程序会继续处理其他交易对
-5. **日志输出**: 使用 `RUST_LOG=info` 查看详细的处理过程
+1. **Network Connection**: Ensure access to DexScreener API (may require proxy)
+2. **API Limits**: DexScreener API may have rate limits, the program handles this automatically
+3. **Data Real-time**: Configuration is generated at program startup and won't auto-update during runtime
+4. **Error Handling**: If a trading pair query fails, the program continues processing other pairs
+5. **Log Output**: Use `RUST_LOG=info` to view detailed processing information
 
-## 示例输出
+## Sample Output
 
 ```
 2025-08-11T03:52:55.830836Z  INFO solana_onchain_arbitrage_bot::dexscreener: Loading trading pairs from: ./all_pairs.json
@@ -158,28 +158,28 @@ RUST_LOG=info cargo run --bin test_dexscreener
 2025-08-11T03:52:56.648277Z  INFO solana_onchain_arbitrage_bot::config: Configuration loaded successfully with 5 token configurations
 ```
 
-## 故障排除
+## Troubleshooting
 
-### 常见问题
+### Common Issues
 
-1. **网络连接错误**
-   - 检查网络连接
-   - 确认代理设置正确
-   - 验证 DexScreener API 可访问性
+1. **Network Connection Error**
+   - Check network connection
+   - Confirm proxy settings are correct
+   - Verify DexScreener API accessibility
 
-2. **没有找到符合条件的交易对**
-   - 降低筛选条件（减小 `min-price-change` 和 `min-volume`）
-   - 检查 `all_pairs.json` 文件格式
-   - 确认交易对名称正确
+2. **No Trading Pairs Found Meeting Criteria**
+   - Lower filtering criteria (reduce `min-price-change` and `min-volume`)
+   - Check `all_pairs.json` file format
+   - Confirm trading pair names are correct
 
-3. **配置文件错误**
-   - 检查 TOML 文件格式
-   - 确认必要的配置项存在
-   - 验证环境变量设置
+3. **Configuration File Error**
+   - Check TOML file format
+   - Confirm necessary configuration items exist
+   - Verify environment variable settings
 
-### 调试模式
+### Debug Mode
 
-使用更详细的日志级别进行调试：
+Use more detailed log levels for debugging:
 
 ```bash
 RUST_LOG=debug cargo run -- --config config.toml
