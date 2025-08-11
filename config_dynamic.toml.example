@@ -1,0 +1,42 @@
+# Solana On-chain Arbitrage Bot Configuration
+# This configuration file is used with dynamic MintConfig generation from DexScreener API
+# The mint_config_list will be automatically generated based on all_pairs.json
+
+[bot]
+# Compute unit limit for transactions
+compute_unit_limit = 1400000
+
+[routing]
+# The mint_config_list will be dynamically generated from DexScreener API
+# based on the trading pairs specified in all_pairs.json
+mint_config_list = []
+
+[rpc]
+# RPC endpoint URL (supports environment variables with $ prefix)
+url = "https://api.mainnet-beta.solana.com"
+# Example using environment variable:
+# url = "$SOLANA_RPC_URL"
+
+[wallet]
+# Wallet private key (supports environment variables with $ prefix)
+# IMPORTANT: Never commit real private keys to version control
+private_key = "$WALLET_PRIVATE_KEY"
+# Example direct key (NOT RECOMMENDED for production):
+# private_key = "your_base58_encoded_private_key_here"
+
+# Optional: Multi-node transaction sending configuration
+# Uncomment and configure to enable concurrent transaction sending
+# [spam]
+# enabled = true
+# sending_rpc_urls = [
+#     "https://api.mainnet-beta.solana.com",
+#     "https://solana-api.projectserum.com",
+#     "https://rpc.ankr.com/solana"
+# ]
+# compute_unit_price = 1000000
+# max_retries = 3
+
+# Optional: Flashloan configuration
+# Uncomment to enable Kamino flashloan functionality
+# [flashloan]
+# enabled = false

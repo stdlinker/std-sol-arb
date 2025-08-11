@@ -1,0 +1,11 @@
+[bot]
+compute_unit_limit = 1400000
+
+[routing]
+mint_config_list = []
+
+[rpc]
+url = "https://api.mainnet-beta.solana.com"
+
+[wallet]
+private_key = "test_key_placeholder"
